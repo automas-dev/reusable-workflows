@@ -9,7 +9,7 @@ on:
         required: false
         default: false
       tag:
-        description: Explicit tag value to use instead of generating a new value
+        description: Explicit tag to use instead of generating one, must be a new version
         type: string
         required: false
       aliases:

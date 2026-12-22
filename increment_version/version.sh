@@ -4,7 +4,8 @@
 # Environment
 #   CONVENTIONAL_COMMITS  'false' to ignore conventional commit prefixes
 #   DEFAULT_PATCH         'false' to not release when nothing selects a version
-#   TAG                   Explicit tag, overrides the generated tag output
+#   TAG                   Explicit tag, overrides the generated tag output, must be
+#                         newer than the latest version
 #                         (ignored with Release: none)
 #   PREFIX                Prefix for the generated tag output
 set -euo pipefail
@@ -99,6 +100,17 @@ else
 fi
 
 if [ -n "${TAG:-}" ]; then
+  # Tags that are not a version can not be compared
+  tag_version=${TAG#"${PREFIX:-}"}
+  if [ -n "$latest" ] && [[ "$tag_version" =~ ^v?${number}\.${number}\.${number}([-+].*)?$ ]]; then
+    tag_major=${BASH_REMATCH[1]}
+    tag_minor=${BASH_REMATCH[2]}
+    tag_patch=${BASH_REMATCH[3]}
+    if ! ((tag_major > major || (tag_major == major && (tag_minor > minor || (tag_minor == minor && tag_patch > patch))))); then
+      echo "::error::Tag ${TAG} is not newer than the latest version ${latest}"
+      exit 1
+    fi
+  fi
   echo "Overriding version tag with ${TAG}"
   tag=$TAG
 fi

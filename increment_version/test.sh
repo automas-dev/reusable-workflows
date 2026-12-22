@@ -79,4 +79,18 @@ check '1.1.12 v1.1.12' "$tags" 'Msg' DEFAULT_PATCH=false
 check '0.0.1 v0.0.1' '' 'Msg'
 check '1.1.13 custom' "$tags" 'Msg' TAG=custom
 
+# Explicit tag
+check '1.1.13 v1.1.13' "$tags" 'Msg' TAG=v1.1.13
+check '1.1.13 1.10.0' "$tags" 'Msg' TAG=1.10.0
+check '1.1.13 v2.0.0' "$tags" 'Msg' TAG=v2.0.0
+check '1.1.13 app-1.2.0' "$tags" 'Msg' TAG=app-1.2.0 PREFIX=app-
+check '1.1.13 v1.1.13-pre.SHA' "$tags" 'Msg' TAG=v1.1.13-pre.abc
+check 'error' "$tags" 'Msg' TAG=v1.1.12
+check 'error' "$tags" 'Msg' TAG=1.1.12
+check 'error' "$tags" 'Msg' TAG=v1.1.12-pre.abc
+check 'error' "$tags" 'Msg' TAG=v1.1.3
+check 'error' "$tags" 'Msg' TAG=v1.0.99
+check 'error' "$tags" 'Msg' TAG=v0.9.0
+check '0.0.1 v0.0.0' '' 'Msg' TAG=v0.0.0
+
 exit "$failed"
