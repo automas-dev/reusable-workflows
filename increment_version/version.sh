@@ -12,9 +12,9 @@ set -euo pipefail
 
 types='build|chore|ci|docs|fix|perf|refactor|revert|style|test'
 scope='(\([a-zA-Z0-9-]+\))?'
-re_major="^(feat|${types})${scope}!:.*|BREAKING CHANGE:"
-re_minor="^feat${scope}:\s.*"
-re_patch="^(${types})${scope}:\s.*"
+re_major="^(feat|${types})${scope}!:|BREAKING CHANGE:"
+re_minor="^feat${scope}:\s"
+re_patch="^(${types})${scope}:\s"
 
 number='(0|[1-9][0-9]*)'
 
@@ -36,26 +36,34 @@ current_tag() {
   done
 }
 
+# True if version $1 is strictly newer than $2
+newer() {
+  [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]
+}
+
+# True if conventional commits are enabled and the message matches $1
+conventional() {
+  [ "${CONVENTIONAL_COMMITS:-true}" != false ] && grep -qP "$1" <<< "$message"
+}
+
 message=$(git log -1 --pretty=format:%B HEAD | tr -d '\r')
 
 # Any line after the subject is accepted, not only the last paragraph, because
 # GitHub appends Co-authored-by in a separate paragraph for squash merges.
-footer=$(tail -n +2 <<< "$message" | sed -nE 's/^release:[[:space:]]*(.*[^[:space:]])?[[:space:]]*$/\1/Ip' | tail -n 1)
-has_footer=$(tail -n +2 <<< "$message" | grep -ci '^release:' || true)
+footer_line=$(tail -n +2 <<< "$message" | grep -i '^release:' | tail -n 1 || true)
+read -r footer <<< "${footer_line#*:}"
 
 next=
-if [ "$has_footer" -gt 0 ]; then
+if [ -n "$footer_line" ]; then
   if [ "${footer,,}" = none ]; then
     echo "Release: none, not incrementing version or creating a tag"
     TAG=
   elif [[ "$footer" =~ ^v?${number}\.${number}$ ]]; then
-    new_major=${BASH_REMATCH[1]}
-    new_minor=${BASH_REMATCH[2]}
-    line="${new_major}.${new_minor}"
+    line=${footer#v}
     if [ -n "$latest" ] && [ "$line" = "${major}.${minor}" ]; then
       echo "Release ${line} exists at ${latest}, incrementing patch"
       next="${line}.$((patch + 1))"
-    elif [ -z "$latest" ] || ((new_major > major || (new_major == major && new_minor > minor))); then
+    elif [ -z "$latest" ] || newer "$line" "${major}.${minor}"; then
       echo "Release ${line} is new"
       next="${line}.0"
     else
@@ -66,28 +74,17 @@ if [ "$has_footer" -gt 0 ]; then
     echo "::error::Invalid Release footer '${footer}', expected <major>.<minor> or none"
     exit 1
   fi
+elif conventional "$re_major"; then
+  next="$((major + 1)).0.0"
+elif conventional "$re_minor"; then
+  next="${major}.$((minor + 1)).0"
+elif conventional "$re_patch"; then
+  next="${major}.${minor}.$((patch + 1))"
+elif [ "${DEFAULT_PATCH:-true}" != false ]; then
+  echo "Nothing in the commit message selects a version, defaulting to patch"
+  next="${major}.${minor}.$((patch + 1))"
 else
-  increment=
-  if [ "${CONVENTIONAL_COMMITS:-true}" != false ]; then
-    if grep -qP "$re_major" <<< "$message"; then
-      increment='major'
-    elif grep -qP "$re_minor" <<< "$message"; then
-      increment='minor'
-    elif grep -qP "$re_patch" <<< "$message"; then
-      increment='patch'
-    fi
-  fi
-  if [ -z "$increment" ] && [ "${DEFAULT_PATCH:-true}" != false ]; then
-    echo "Nothing in the commit message selects a version, defaulting to patch"
-    increment='patch'
-  fi
-
-  case "$increment" in
-    major) next="$((major + 1)).0.0" ;;
-    minor) next="${major}.$((minor + 1)).0" ;;
-    patch) next="${major}.${minor}.$((patch + 1))" ;;
-    *) echo "Nothing in the commit message selects a version, not incrementing" ;;
-  esac
+  echo "Nothing in the commit message selects a version, not incrementing"
 fi
 
 if [ -n "$next" ]; then
@@ -109,15 +106,13 @@ if [ -n "${TAG:-}" ]; then
   tag=$TAG
   # Tags that are not a version can not be compared
   tag_version=${TAG#"${PREFIX:-}"}
-  if [ -n "$latest" ] && [[ "$tag_version" =~ ^v?${number}\.${number}\.${number}(-.*)?$ ]]; then
-    tag_major=${BASH_REMATCH[1]}
-    tag_minor=${BASH_REMATCH[2]}
-    tag_patch=${BASH_REMATCH[3]}
-    if [ "${tag_major}.${tag_minor}.${tag_patch}" = "$latest" ] && [ -z "${BASH_REMATCH[4]}" ]; then
+  if [ -n "$latest" ] && [[ "$tag_version" =~ ^v?(${number}\.${number}\.${number})(-.*)?$ ]]; then
+    tag_number=${BASH_REMATCH[1]}
+    if [ "$tag_number" = "$latest" ] && [ -z "${BASH_REMATCH[5]}" ]; then
       # Use the existing tag so a different prefix does not create another one
       tag=$(current_tag)
       echo "Tag ${TAG} is the current version, nothing to create"
-    elif ! ((tag_major > major || (tag_major == major && (tag_minor > minor || (tag_minor == minor && tag_patch > patch))))); then
+    elif ! newer "$tag_number" "$latest"; then
       echo "::error::Tag ${TAG} is older than the latest version ${latest}"
       exit 1
     fi
