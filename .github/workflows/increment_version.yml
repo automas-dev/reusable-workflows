@@ -21,6 +21,16 @@ on:
         description: Prefix used when creating tags
         type: string
         required: false
+      conventional-commits:
+        description: Use conventional commit prefixes when there is no Release footer
+        type: boolean
+        required: false
+        default: true
+      default-patch:
+        description: Increment the patch version when there is no Release footer or conventional commit prefix
+        type: boolean
+        required: false
+        default: true
 
     outputs:
       current-version:
@@ -60,3 +70,5 @@ jobs:
           tag: ${{ inputs.tag }}
           aliases: ${{ inputs.aliases }}
           prefix: ${{ inputs.prefix }}
+          conventional-commits: ${{ inputs.conventional-commits }}
+          default-patch: ${{ inputs.default-patch }}
