@@ -41,8 +41,8 @@ tags='0.1.9 0.1.10 1.0.6 v1.1.2 v1.1.12 v1 v1.1 v9.0.0-pre.abc'
 
 # Release footer
 check '1.1.13 v1.1.13' "$tags" 'Msg\n\nRelease: 1.1'
-check '1.0.7 v1.0.7' "$tags" 'Msg\n\nRelease: 1.0'
-check '0.1.11 v0.1.11' "$tags" 'Msg\n\nRelease: 0.1'
+check 'error' "$tags" 'Msg\n\nRelease: 1.0'
+check 'error' "$tags" 'Msg\n\nRelease: 0.1'
 check '1.2.0 v1.2.0' "$tags" 'fix!: Msg\n\nRelease: 1.2'
 check '2.0.0 v2.0.0' "$tags" 'Msg\n\nrelease: v2.0'
 check '1.10.0 v1.10.0' "$tags" 'Msg\n\nRelease: 1.10'
@@ -56,6 +56,9 @@ check '0.0.0 v0.0.0' '' 'Msg\n\nRelease: 0.0'
 
 # No release
 check '1.1.12 v1.1.12' "$tags" 'feat: Msg\n\nRelease: none'
+check '1.1.12 v1.1.12' "$tags" 'fix: Msg\n\nRelease: none'
+check '1.1.12 v1.1.12' "$tags" 'feat!: Msg\n\nBREAKING CHANGE: it broke\n\nRelease: none'
+check '1.1.12 v1.1.12' "$tags" 'Msg\n\nRelease: none' TAG=v3.0.0
 check '1.1.12 v1.1.12' "$tags" 'feat: Msg\n\nRelease: none' PREFIX=
 check '1.1.12 v1.1.12' "$tags" 'Msg\n\nRelease: none' GITHUB_REF=refs/heads/dev
 check '0.0.0 ' '' 'Msg\n\nRelease: none'

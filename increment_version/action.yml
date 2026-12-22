@@ -105,27 +105,11 @@ runs:
           const version_tag = process.env.VERSION_TAG;
           console.log(`Got version tag ${version_tag}`);
 
-          const match = version_tag.match(/^(.*?[0-9]+)\.([0-9]+)\.([0-9]+)/);
-          if (!match) {
+          if (!/([0-9]+\.){2}/.test(version_tag)) {
             throw new Error(`Invalid version ${version_tag}`);
           }
-          const major = match[1];
-          const [minor, patch] = match.slice(2).map(Number);
-          console.log({ major, minor, patch });
-
-          // Releasing a patch for an older version must not move an alias
-          // backwards (eg. v1 stays on v1.1.0 when v1.0.1 is created)
-          const refs = await github.paginate(github.rest.git.listMatchingRefs, {
-            ...context.repo,
-            ref: `tags/${major}.`,
-            per_page: 100,
-          });
-          const existing = refs
-            .map(({ ref }) => ref.slice(`refs/tags/${major}.`.length))
-            .filter((rest) => /^[0-9]+\.[0-9]+$/.test(rest))
-            .map((rest) => rest.split('.').map(Number));
-          const newerPatch = existing.some(([m, p]) => m === minor && p > patch);
-          const newerMinor = existing.some(([m]) => m > minor);
+          const [major, minor] = version_tag.split('.', 2);
+          console.log({ major, minor });
 
           const updateAlias = async (alias) => {
             console.log(`Updating alias ${alias}`);
@@ -142,18 +126,9 @@ runs:
                 // Note: without ref/
                 ref: `tags/${alias}`,
                 sha: context.sha,
-                force: true,
               });
             }
           };
 
-          if (newerMinor || newerPatch) {
-            console.log(`Newer version of ${major} exists, not updating alias`);
-          } else {
-            await updateAlias(major);
-          }
-          if (newerPatch) {
-            console.log(`Newer version of ${major}.${minor} exists, not updating alias`);
-          } else {
-            await updateAlias(`${major}.${minor}`);
-          }
+          await updateAlias(major);
+          await updateAlias(`${major}.${minor}`);

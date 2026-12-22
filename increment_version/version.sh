@@ -5,6 +5,7 @@
 #   CONVENTIONAL_COMMITS  'false' to ignore conventional commit prefixes
 #   DEFAULT_PATCH         'false' to not release when nothing selects a version
 #   TAG                   Explicit tag, overrides the generated tag output
+#                         (ignored with Release: none)
 #   PREFIX                Prefix for the generated tag output
 set -euo pipefail
 
@@ -18,9 +19,8 @@ number='(0|[1-9][0-9]*)'
 
 git fetch --quiet --force origin 'refs/tags/*:refs/tags/*'
 
-# All release versions without the v prefix, oldest first
-versions=$(git tag -l | sed -nE "s/^v?(${number}\.${number}\.${number})$/\1/p" | sort -uV)
-latest=$(tail -n 1 <<< "$versions")
+# Newest release version without the v prefix
+latest=$(git tag -l | sed -nE "s/^v?(${number}\.${number}\.${number})$/\1/p" | sort -V | tail -n 1)
 current=${latest:-0.0.0}
 IFS=. read -r major minor patch <<< "$current"
 
@@ -34,20 +34,20 @@ has_footer=$(tail -n +2 <<< "$message" | grep -ci '^release:' || true)
 next=
 if [ "$has_footer" -gt 0 ]; then
   if [ "${footer,,}" = none ]; then
-    echo "Release: none, not incrementing version"
+    echo "Release: none, not incrementing version or creating a tag"
+    TAG=
   elif [[ "$footer" =~ ^v?${number}\.${number}$ ]]; then
     new_major=${BASH_REMATCH[1]}
     new_minor=${BASH_REMATCH[2]}
     line="${new_major}.${new_minor}"
-    line_latest=$(grep "^${new_major}\.${new_minor}\." <<< "$versions" | tail -n 1 || true)
-    if [ -n "$line_latest" ]; then
-      echo "Release ${line} exists at ${line_latest}, incrementing patch"
-      next="${line}.$((${line_latest##*.} + 1))"
+    if [ -n "$latest" ] && [ "$line" = "${major}.${minor}" ]; then
+      echo "Release ${line} exists at ${latest}, incrementing patch"
+      next="${line}.$((patch + 1))"
     elif [ -z "$latest" ] || ((new_major > major || (new_major == major && new_minor > minor))); then
       echo "Release ${line} is new"
       next="${line}.0"
     else
-      echo "::error::Release ${line} does not exist and is older than the latest version ${latest}"
+      echo "::error::Release ${line} is older than the latest version ${latest}"
       exit 1
     fi
   else

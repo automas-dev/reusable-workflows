@@ -25,11 +25,12 @@ first of these that applies.
    Release: 1.2
    ```
 
-   - If `1.2` already exists, its patch version is incremented. This also works
-     for versions older than the latest (eg. `1.2.4` can be released after `1.3.0`)
-   - If `1.2` does not exist, `1.2.0` is created. It must be newer than the latest
-     version or the action will fail
-   - `Release: none` will not increment the version or create a tag
+   - If the latest version is `1.2.x`, its patch version is incremented
+   - If `1.2` is newer than the latest version, `1.2.0` is created
+   - If `1.2` is older than the latest version (eg. `1.3.0`), the action will fail,
+     even if `1.2` already exists
+   - `Release: none` disables all version increments and tag creation, regardless
+     of any conventional commit prefix, `default-patch` or the `tag` input
    - Any other value will fail
 
 2. A [conventional commit](https://www.conventionalcommits.org/en/v1.0.0/)
