@@ -57,8 +57,10 @@ the tag is created (eg. if the version is used in a build but the tag isn't
 created until the build passes). The action can be called again with `tag` set
 to create the git tag without generating a new version.
 
-The action will fail if `tag` is older than the latest version. If it is the
-latest version, no new tag is created.
+The `tag` input overrides the `Release` footer and conventional commit prefix,
+except for `Release: none` which always disables tag creation. The action will
+fail if `tag` is older than the latest version, including for a `dry-run`. If it
+is the latest version, no new tag is created.
 
 **Inputs**
 

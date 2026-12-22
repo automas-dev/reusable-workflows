@@ -77,20 +77,39 @@ check '1.1.12 v1.1.12' "$tags" 'feat: Msg' CONVENTIONAL_COMMITS=false DEFAULT_PA
 check '1.1.13 v1.1.13' "$tags" 'Msg'
 check '1.1.12 v1.1.12' "$tags" 'Msg' DEFAULT_PATCH=false
 check '0.0.1 v0.0.1' '' 'Msg'
-check '1.1.13 custom' "$tags" 'Msg' TAG=custom
+check '1.1.12 custom' "$tags" 'Msg' TAG=custom
 
 # Explicit tag
 check '1.1.13 v1.1.13' "$tags" 'Msg' TAG=v1.1.13
-check '1.1.13 1.10.0' "$tags" 'Msg' TAG=1.10.0
-check '1.1.13 v2.0.0' "$tags" 'Msg' TAG=v2.0.0
-check '1.1.13 app-1.2.0' "$tags" 'Msg' TAG=app-1.2.0 PREFIX=app-
-check '1.1.13 v1.1.13-pre.SHA' "$tags" 'Msg' TAG=v1.1.13-pre.abc
-check '1.1.13 v1.1.12' "$tags" 'Msg' TAG=v1.1.12
-check '1.1.13 v1.1.12' "$tags" 'Msg' TAG=1.1.12
+check '1.10.0 1.10.0' "$tags" 'Msg' TAG=1.10.0
+check '2.0.0 v2.0.0' "$tags" 'Msg' TAG=v2.0.0
+check '1.2.0 app-1.2.0' "$tags" 'Msg' TAG=app-1.2.0 PREFIX=app-
+check '1.1.13-pre.SHA v1.1.13-pre.SHA' "$tags" 'Msg' TAG=v1.1.13-pre.abc
+check '1.1.12 v1.1.12' "$tags" 'Msg' TAG=v1.1.12
+check '1.1.12 v1.1.12' "$tags" 'Msg' TAG=1.1.12
 check 'error' "$tags" 'Msg' TAG=v1.1.12-pre.abc
 check 'error' "$tags" 'Msg' TAG=v1.1.3
 check 'error' "$tags" 'Msg' TAG=v1.0.99
 check 'error' "$tags" 'Msg' TAG=v0.9.0
-check '0.0.1 v0.0.0' '' 'Msg' TAG=v0.0.0
+check 'error' "$tags" 'Msg' TAG=v1.0.0+build1
+check '0.0.0 v0.0.0' '' 'Msg' TAG=v0.0.0
+
+# Explicit tag overrides the commit message, except Release: none
+check '1.2.0 v1.2.0' "$tags" 'feat!: Msg\n\nRelease: 3.0' TAG=v1.2.0
+check '1.2.0 v1.2.0' "$tags" 'Msg\n\nRelease: 1.0' TAG=v1.2.0
+check '1.2.0 v1.2.0' "$tags" 'Msg\n\nRelease: invalid' TAG=v1.2.0
+check '1.1.12 v1.1.12' "$tags" 'feat: Msg\n\nRelease: 1.2' TAG=v1.1.12
+check 'error' "$tags" 'feat: Msg' TAG=v1.0.0
+check 'error' "$tags" 'Msg\n\nRelease: 1.2' TAG=v1.0.0
+check '1.1.12 v1.1.12' "$tags" 'Msg\n\nRelease: none' TAG=v1.0.0
+
+# The increment step must always run, so a dry run fails for an older tag
+step=$(sed -n '/name: Get next version/,/name: Create Version Tag/p' "$(dirname "$script")/action.yml")
+if grep -q 'version\.sh' <<< "$step" && ! grep -qE '^ +if:|dry-run' <<< "$step"; then
+  echo "ok   increment step does not depend on dry-run"
+else
+  echo "FAIL increment step depends on dry-run"
+  failed=1
+fi
 
 exit "$failed"

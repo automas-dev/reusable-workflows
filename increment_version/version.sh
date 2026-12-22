@@ -4,9 +4,9 @@
 # Environment
 #   CONVENTIONAL_COMMITS  'false' to ignore conventional commit prefixes
 #   DEFAULT_PATCH         'false' to not release when nothing selects a version
-#   TAG                   Explicit tag, overrides the generated tag output, must not
-#                         be older than the latest version
-#                         (ignored with Release: none)
+#   TAG                   Explicit tag, overrides everything in the commit message
+#                         except Release: none, must not be older than the latest
+#                         version
 #   PREFIX                Prefix for the generated tag output
 set -euo pipefail
 
@@ -54,11 +54,29 @@ footer_line=$(tail -n +2 <<< "$message" | grep -i '^release:' | tail -n 1 || tru
 read -r footer <<< "${footer_line#*:}"
 
 next=
-if [ -n "$footer_line" ]; then
-  if [ "${footer,,}" = none ]; then
-    echo "Release: none, not incrementing version or creating a tag"
-    TAG=
-  elif [[ "$footer" =~ ^v?${number}\.${number}$ ]]; then
+explicit=
+if [ "${footer,,}" = none ]; then
+  echo "Release: none, not incrementing version or creating a tag"
+elif [ -n "${TAG:-}" ]; then
+  echo "Using explicit tag ${TAG}"
+  tag_version=${TAG#"${PREFIX:-}"}
+  tag_version=${tag_version#v}
+  if ! [[ "$tag_version" =~ ^(${number}\.${number}\.${number})(-[^+]*)?(\+.*)?$ ]]; then
+    echo "Tag ${TAG} is not a version, it can not be compared to the latest version"
+    explicit=$current
+  elif [ "${BASH_REMATCH[1]}${BASH_REMATCH[5]}" = "$latest" ]; then
+    # Falls through to the existing tag, so a different prefix does not create
+    # another one
+    echo "Tag ${TAG} is the current version, nothing to create"
+  elif [ -z "$latest" ] || newer "${BASH_REMATCH[1]}" "$latest"; then
+    explicit=$tag_version
+  else
+    # Also fails for a dry run, which only skips the later steps in action.yml
+    echo "::error::Tag ${TAG} is older than the latest version ${latest}"
+    exit 1
+  fi
+elif [ -n "$footer_line" ]; then
+  if [[ "$footer" =~ ^v?${number}\.${number}$ ]]; then
     line=${footer#v}
     if [ -n "$latest" ] && [ "$line" = "${major}.${minor}" ]; then
       echo "Release ${line} exists at ${latest}, incrementing patch"
@@ -87,7 +105,10 @@ else
   echo "Nothing in the commit message selects a version, not incrementing"
 fi
 
-if [ -n "$next" ]; then
+if [ -n "$explicit" ]; then
+  version=$explicit
+  tag=$TAG
+elif [ -n "$next" ]; then
   default_branch=$(git ls-remote --symref origin HEAD | sed -nE 's|^ref: refs/heads/(.*)\tHEAD$|\1|p')
   if [ "${GITHUB_REF:-}" != "refs/heads/${default_branch}" ]; then
     # Semver does not allow leading zeros in numeric pre-release identifiers
@@ -99,24 +120,6 @@ else
   # No release, use the tag that already exists for the current version (if any)
   version=$current
   tag=$(current_tag)
-fi
-
-if [ -n "${TAG:-}" ]; then
-  echo "Overriding version tag with ${TAG}"
-  tag=$TAG
-  # Tags that are not a version can not be compared
-  tag_version=${TAG#"${PREFIX:-}"}
-  if [ -n "$latest" ] && [[ "$tag_version" =~ ^v?(${number}\.${number}\.${number})(-.*)?$ ]]; then
-    tag_number=${BASH_REMATCH[1]}
-    if [ "$tag_number" = "$latest" ] && [ -z "${BASH_REMATCH[5]}" ]; then
-      # Use the existing tag so a different prefix does not create another one
-      tag=$(current_tag)
-      echo "Tag ${TAG} is the current version, nothing to create"
-    elif ! newer "$tag_number" "$latest"; then
-      echo "::error::Tag ${TAG} is older than the latest version ${latest}"
-      exit 1
-    fi
-  fi
 fi
 
 echo "Current version ${current}, new version ${version}, tag ${tag:-(none)}"
