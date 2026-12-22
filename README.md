@@ -49,7 +49,8 @@ For `pull_request` events the checked out commit is the merge commit generated b
 GitHub, so footers and prefixes only take effect once merged.
 
 With `aliases`, the major and major.minor tags (eg. `v1` and `v1.2`) are always
-updated to the new tag, including when it is given by the `tag` input.
+updated to the new tag, including when it is given by the `tag` input. They
+are not updated for pre-release versions (eg. from a non-default branch).
 
 There is an optional `dry-run` input used to disable the creation of git tags
 when running.This is useful in workflows where the next version is needed before

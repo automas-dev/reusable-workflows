@@ -108,6 +108,10 @@ runs:
           if (!/([0-9]+\.){2}/.test(version_tag)) {
             throw new Error(`Invalid version ${version_tag}`);
           }
+          if (/([0-9]+\.){2}[0-9]+-/.test(version_tag)) {
+            console.log('Not updating aliases for a pre-release version');
+            return;
+          }
           const [major, minor] = version_tag.split('.', 2);
           console.log({ major, minor });
 
