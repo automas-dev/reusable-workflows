@@ -53,6 +53,8 @@ check '1.2.0 v1.2.0' "$tags" 'Msg\r\n\r\nRelease: 1.2 \r\n\r\n---------\r\n\r\nC
 check '1.2.0 v1.2.0' "$tags" 'Msg\n\nRelease: 1.2' CONVENTIONAL_COMMITS=false DEFAULT_PATCH=false
 check '1.2.0-pre.SHA v1.2.0-pre.SHA' "$tags" 'Msg\n\nRelease: 1.2' GITHUB_REF=refs/heads/dev
 check '0.0.0 v0.0.0' '' 'Msg\n\nRelease: 0.0'
+check '1.3.1 v1.3.1' 'v1.2.0 v1.3.0' 'Msg\n\nRelease: 1.3'
+check 'error' 'v1.2.0 v1.3.0' 'Msg\n\nRelease: 1.2'
 
 # No release
 check '1.1.12 v1.1.12' "$tags" 'feat: Msg\n\nRelease: none'

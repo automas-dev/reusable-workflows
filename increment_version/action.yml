@@ -126,6 +126,8 @@ runs:
                 // Note: without ref/
                 ref: `tags/${alias}`,
                 sha: context.sha,
+                // Always update, even if this is not a fast-forward
+                force: true,
               });
             }
           };
