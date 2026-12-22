@@ -8,7 +8,7 @@ inputs:
     required: false
     default: false
   tag:
-    description: Explicit tag to use instead of generating one, must be a new version
+    description: Explicit tag to use instead of generating one, must not be older than the latest version
     required: false
   aliases:
     description: Create / update alias tags for major and minor versions

@@ -85,8 +85,8 @@ check '1.1.13 1.10.0' "$tags" 'Msg' TAG=1.10.0
 check '1.1.13 v2.0.0' "$tags" 'Msg' TAG=v2.0.0
 check '1.1.13 app-1.2.0' "$tags" 'Msg' TAG=app-1.2.0 PREFIX=app-
 check '1.1.13 v1.1.13-pre.SHA' "$tags" 'Msg' TAG=v1.1.13-pre.abc
-check 'error' "$tags" 'Msg' TAG=v1.1.12
-check 'error' "$tags" 'Msg' TAG=1.1.12
+check '1.1.13 v1.1.12' "$tags" 'Msg' TAG=v1.1.12
+check '1.1.13 v1.1.12' "$tags" 'Msg' TAG=1.1.12
 check 'error' "$tags" 'Msg' TAG=v1.1.12-pre.abc
 check 'error' "$tags" 'Msg' TAG=v1.1.3
 check 'error' "$tags" 'Msg' TAG=v1.0.99

@@ -4,8 +4,8 @@
 # Environment
 #   CONVENTIONAL_COMMITS  'false' to ignore conventional commit prefixes
 #   DEFAULT_PATCH         'false' to not release when nothing selects a version
-#   TAG                   Explicit tag, overrides the generated tag output, must be
-#                         newer than the latest version
+#   TAG                   Explicit tag, overrides the generated tag output, must not
+#                         be older than the latest version
 #                         (ignored with Release: none)
 #   PREFIX                Prefix for the generated tag output
 set -euo pipefail
@@ -24,6 +24,17 @@ git fetch --quiet --force origin 'refs/tags/*:refs/tags/*'
 latest=$(git tag -l | sed -nE "s/^v?(${number}\.${number}\.${number})$/\1/p" | sort -V | tail -n 1)
 current=${latest:-0.0.0}
 IFS=. read -r major minor patch <<< "$current"
+
+# Print the existing tag for the current version, if any
+current_tag() {
+  local candidate
+  for candidate in "${PREFIX:-}${current}" "v${current}" "$current"; do
+    if git show-ref --quiet --verify "refs/tags/${candidate}"; then
+      echo "$candidate"
+      return
+    fi
+  done
+}
 
 message=$(git log -1 --pretty=format:%B HEAD | tr -d '\r')
 
@@ -90,29 +101,27 @@ if [ -n "$next" ]; then
 else
   # No release, use the tag that already exists for the current version (if any)
   version=$current
-  tag=
-  for candidate in "${PREFIX:-}${current}" "v${current}" "$current"; do
-    if git show-ref --quiet --verify "refs/tags/${candidate}"; then
-      tag=$candidate
-      break
-    fi
-  done
+  tag=$(current_tag)
 fi
 
 if [ -n "${TAG:-}" ]; then
+  echo "Overriding version tag with ${TAG}"
+  tag=$TAG
   # Tags that are not a version can not be compared
   tag_version=${TAG#"${PREFIX:-}"}
-  if [ -n "$latest" ] && [[ "$tag_version" =~ ^v?${number}\.${number}\.${number}([-+].*)?$ ]]; then
+  if [ -n "$latest" ] && [[ "$tag_version" =~ ^v?${number}\.${number}\.${number}(-.*)?$ ]]; then
     tag_major=${BASH_REMATCH[1]}
     tag_minor=${BASH_REMATCH[2]}
     tag_patch=${BASH_REMATCH[3]}
-    if ! ((tag_major > major || (tag_major == major && (tag_minor > minor || (tag_minor == minor && tag_patch > patch))))); then
-      echo "::error::Tag ${TAG} is not newer than the latest version ${latest}"
+    if [ "${tag_major}.${tag_minor}.${tag_patch}" = "$latest" ] && [ -z "${BASH_REMATCH[4]}" ]; then
+      # Use the existing tag so a different prefix does not create another one
+      tag=$(current_tag)
+      echo "Tag ${TAG} is the current version, nothing to create"
+    elif ! ((tag_major > major || (tag_major == major && (tag_minor > minor || (tag_minor == minor && tag_patch > patch))))); then
+      echo "::error::Tag ${TAG} is older than the latest version ${latest}"
       exit 1
     fi
   fi
-  echo "Overriding version tag with ${TAG}"
-  tag=$TAG
 fi
 
 echo "Current version ${current}, new version ${version}, tag ${tag:-(none)}"

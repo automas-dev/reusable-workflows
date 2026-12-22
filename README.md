@@ -57,20 +57,19 @@ the tag is created (eg. if the version is used in a build but the tag isn't
 created until the build passes). The action can be called again with `tag` set
 to create the git tag without generating a new version.
 
-The action will fail if `tag` is the same as or older than the latest version.
-When there is no release, the `tag` output is the current version, so skip the
-second call if `version` and `current-version` are the same.
+The action will fail if `tag` is older than the latest version. If it is the
+latest version, no new tag is created.
 
 **Inputs**
 
-| Name                   | Required | Default | Description                                                          |
-| ---------------------- | -------- | ------- | -------------------------------------------------------------------- |
-| `dry-run`              | false    | false   | Skip tag creation and only output new version                        |
-| `tag`                  | false    |         | Explicit tag to use instead of generating one, must be a new version |
-| `aliases`              | false    | false   | Create / update alias tags for major and minor versions              |
-| `prefix`               | false    |         | Prefix used when creating tags                                       |
-| `conventional-commits` | false    | true    | Use conventional commit prefixes when there is no `Release` footer   |
-| `default-patch`        | false    | true    | Increment the patch version when nothing else selects a version      |
+| Name                   | Required | Default | Description                                                                              |
+| ---------------------- | -------- | ------- | ---------------------------------------------------------------------------------------- |
+| `dry-run`              | false    | false   | Skip tag creation and only output new version                                            |
+| `tag`                  | false    |         | Explicit tag to use instead of generating one, must not be older than the latest version |
+| `aliases`              | false    | false   | Create / update alias tags for major and minor versions                                  |
+| `prefix`               | false    |         | Prefix used when creating tags                                                           |
+| `conventional-commits` | false    | true    | Use conventional commit prefixes when there is no `Release` footer                       |
+| `default-patch`        | false    | true    | Increment the patch version when nothing else selects a version                          |
 
 **Outputs**
 
@@ -92,7 +91,6 @@ steps:
   - run: echo Do stuff with ${{ steps.version.outputs.version }} or ${{ steps.version.outputs.tag }}
 
   - uses: automas-dev/reusable-workflows/increment_version@v1.1
-    if: steps.version.outputs.version != steps.version.outputs.current-version
     with:
       tag: ${{ steps.version.outputs.tag }}
 ```
@@ -107,14 +105,14 @@ This is a convenience wrapper of the `Increment Version` action.
 
 **Inputs**
 
-| Name                   | Required | Default | Description                                                          |
-| ---------------------- | -------- | ------- | -------------------------------------------------------------------- |
-| `dry-run`              | false    | false   | Skip tag creation and only output new version                        |
-| `tag`                  | false    |         | Explicit tag to use instead of generating one, must be a new version |
-| `aliases`              | false    | false   | Create / update alias tags for major and minor versions              |
-| `prefix`               | false    |         | Prefix used when creating tags                                       |
-| `conventional-commits` | false    | true    | Use conventional commit prefixes when there is no `Release` footer   |
-| `default-patch`        | false    | true    | Increment the patch version when nothing else selects a version      |
+| Name                   | Required | Default | Description                                                                              |
+| ---------------------- | -------- | ------- | ---------------------------------------------------------------------------------------- |
+| `dry-run`              | false    | false   | Skip tag creation and only output new version                                            |
+| `tag`                  | false    |         | Explicit tag to use instead of generating one, must not be older than the latest version |
+| `aliases`              | false    | false   | Create / update alias tags for major and minor versions                                  |
+| `prefix`               | false    |         | Prefix used when creating tags                                                           |
+| `conventional-commits` | false    | true    | Use conventional commit prefixes when there is no `Release` footer                       |
+| `default-patch`        | false    | true    | Increment the patch version when nothing else selects a version                          |
 
 **Outputs**
 
