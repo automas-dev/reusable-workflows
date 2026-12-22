@@ -50,7 +50,7 @@ check 'error' "$tags" 'Msg\n\nRelease: 0.2'
 check 'error' "$tags" 'Msg\n\nRelease: 1.2.3'
 check 'error' "$tags" 'Msg\n\nRelease:'
 check '1.2.0 v1.2.0' "$tags" 'Msg\r\n\r\nRelease: 1.2 \r\n\r\n---------\r\n\r\nCo-authored-by: A <a@example.com>'
-check '1.2.0 v1.2.0' "$tags" 'Msg\n\nRelease: 1.2' CONVENTIONAL_COMMITS=false DEFAULT_PATCH=false
+check '1.2.0 v1.2.0' "$tags" 'Msg\n\nRelease: 1.2' CONVENTIONAL_COMMITS=false
 check '1.2.0-pre.SHA v1.2.0-pre.SHA' "$tags" 'Msg\n\nRelease: 1.2' GITHUB_REF=refs/heads/dev
 check '0.0.0 v0.0.0' '' 'Msg\n\nRelease: 0.0'
 check '1.3.1 v1.3.1' 'v1.2.0 v1.3.0' 'Msg\n\nRelease: 1.3'
@@ -69,14 +69,18 @@ check '0.0.0 ' '' 'Msg\n\nRelease: none'
 check '2.0.0 v2.0.0' "$tags" 'feat(api)!: Msg'
 check '2.0.0 v2.0.0' "$tags" 'fix: Msg\n\nBREAKING CHANGE: it broke'
 check '1.2.0 v1.2.0' "$tags" 'feat: Msg'
-check '1.1.13 v1.1.13' "$tags" 'fix: Msg' DEFAULT_PATCH=false
-check '1.1.13 v1.1.13' "$tags" 'feat: Msg' CONVENTIONAL_COMMITS=false
-check '1.1.12 v1.1.12' "$tags" 'feat: Msg' CONVENTIONAL_COMMITS=false DEFAULT_PATCH=false
+check '1.1.13 v1.1.13' "$tags" 'fix: Msg'
+check '1.1.13 v1.1.13' "$tags" 'feat: Msg' CONVENTIONAL_COMMITS=false DEFAULT_PATCH=true
+check '1.1.12 v1.1.12' "$tags" 'feat: Msg' CONVENTIONAL_COMMITS=false
 
 # Default
-check '1.1.13 v1.1.13' "$tags" 'Msg'
+check '1.1.12 v1.1.12' "$tags" 'Msg'
 check '1.1.12 v1.1.12' "$tags" 'Msg' DEFAULT_PATCH=false
-check '0.0.1 v0.0.1' '' 'Msg'
+check '1.1.13 v1.1.13' "$tags" 'Msg' DEFAULT_PATCH=true
+check '0.0.0 ' '' 'Msg'
+check '0.0.1 v0.0.1' '' 'Msg' DEFAULT_PATCH=true
+check '1.2.0 v1.2.0' "$tags" 'feat: Msg' DEFAULT_PATCH=true
+check '1.1.12 v1.1.12' "$tags" 'feat: Msg\n\nRelease: none' DEFAULT_PATCH=true
 check '1.1.12 custom' "$tags" 'Msg' TAG=custom
 
 # Explicit tag

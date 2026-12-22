@@ -31,7 +31,7 @@ first of these that applies.
    - minor: feat
    - major: any of the above keywords followed by a '!' character, or 'BREAKING CHANGE:' in commit body
 
-3. The patch version is incremented, unless `default-patch` is `false`
+3. The patch version is incremented, if `default-patch` is `true`
 
 When there is no release, `version` is the same as `current-version` and `tag` is
 the existing tag for that version (empty if there are no versions yet).

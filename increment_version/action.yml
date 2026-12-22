@@ -24,7 +24,7 @@ inputs:
   default-patch:
     description: Increment the patch version when there is no Release footer or conventional commit prefix
     required: false
-    default: true
+    default: false
 
 outputs:
   current-version:

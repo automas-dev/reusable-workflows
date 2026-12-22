@@ -27,7 +27,7 @@ prefix in the commit message, then creates a git tag for it. See
 | `aliases`              | false    | false   | Create / update alias tags for major and minor versions                                  |
 | `prefix`               | false    |         | Prefix used when creating tags                                                           |
 | `conventional-commits` | false    | true    | Use conventional commit prefixes when there is no `Release` footer                       |
-| `default-patch`        | false    | true    | Increment the patch version when nothing else selects a version                          |
+| `default-patch`        | false    | false   | Increment the patch version when nothing else selects a version                          |
 
 **Outputs**
 
@@ -70,7 +70,7 @@ This is a convenience wrapper of the `Increment Version` action.
 | `aliases`              | false    | false   | Create / update alias tags for major and minor versions                                  |
 | `prefix`               | false    |         | Prefix used when creating tags                                                           |
 | `conventional-commits` | false    | true    | Use conventional commit prefixes when there is no `Release` footer                       |
-| `default-patch`        | false    | true    | Increment the patch version when nothing else selects a version                          |
+| `default-patch`        | false    | false   | Increment the patch version when nothing else selects a version                          |
 
 **Outputs**
 

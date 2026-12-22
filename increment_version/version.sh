@@ -3,7 +3,8 @@
 #
 # Environment
 #   CONVENTIONAL_COMMITS  'false' to ignore conventional commit prefixes
-#   DEFAULT_PATCH         'false' to not release when nothing selects a version
+#   DEFAULT_PATCH         'true' to increment the patch when nothing selects a
+#                         version
 #   TAG                   Explicit tag, overrides everything in the commit message
 #                         except Release: none, must not be older than the latest
 #                         version
@@ -98,7 +99,7 @@ elif conventional "$re_minor"; then
   next="${major}.$((minor + 1)).0"
 elif conventional "$re_patch"; then
   next="${major}.${minor}.$((patch + 1))"
-elif [ "${DEFAULT_PATCH:-true}" != false ]; then
+elif [ "${DEFAULT_PATCH:-false}" = true ]; then
   echo "Nothing in the commit message selects a version, defaulting to patch"
   next="${major}.${minor}.$((patch + 1))"
 else

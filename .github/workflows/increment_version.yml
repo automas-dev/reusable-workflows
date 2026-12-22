@@ -30,7 +30,7 @@ on:
         description: Increment the patch version when there is no Release footer or conventional commit prefix
         type: boolean
         required: false
-        default: true
+        default: false
 
     outputs:
       current-version:
