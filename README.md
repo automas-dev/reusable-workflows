@@ -108,14 +108,12 @@ This is a convenience wrapper of the `Increment Version` action.
 
 **Inputs**
 
-| Name                   | Required | Default | Description                                                                              |
-| ---------------------- | -------- | ------- | ---------------------------------------------------------------------------------------- |
-| `dry-run`              | false    | false   | Skip tag creation and only output new version                                            |
-| `tag`                  | false    |         | Explicit tag to use instead of generating one, must not be older than the latest version |
-| `aliases`              | false    | false   | Create / update alias tags for major and minor versions                                  |
-| `prefix`               | false    |         | Prefix used when creating tags                                                           |
-| `conventional-commits` | false    | true    | Use conventional commit prefixes when there is no `Release` footer                       |
-| `default-patch`        | false    | true    | Increment the patch version when nothing else selects a version                          |
+| Name      | Required | Default | Description                                                 |
+| --------- | -------- | ------- | ----------------------------------------------------------- |
+| `dry-run` | false    | false   | Skip tag creation and only output new version               |
+| `tag`     | false    |         | Explicit tag value to use instead of generating a new value |
+| `aliases` | false    | false   | Create / update alias tags for major and minor versions     |
+| `prefix`  | false    |         | Prefix used when creating tags                              |
 
 **Outputs**
 

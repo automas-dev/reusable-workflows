@@ -9,7 +9,7 @@ on:
         required: false
         default: false
       tag:
-        description: Explicit tag to use instead of generating one, must not be older than the latest version
+        description: Explicit tag value to use instead of generating a new value
         type: string
         required: false
       aliases:
@@ -21,16 +21,6 @@ on:
         description: Prefix used when creating tags
         type: string
         required: false
-      conventional-commits:
-        description: Use conventional commit prefixes when there is no Release footer
-        type: boolean
-        required: false
-        default: true
-      default-patch:
-        description: Increment the patch version when there is no Release footer or conventional commit prefix
-        type: boolean
-        required: false
-        default: true
 
     outputs:
       current-version:
@@ -70,5 +60,3 @@ jobs:
           tag: ${{ inputs.tag }}
           aliases: ${{ inputs.aliases }}
           prefix: ${{ inputs.prefix }}
-          conventional-commits: ${{ inputs.conventional-commits }}
-          default-patch: ${{ inputs.default-patch }}
