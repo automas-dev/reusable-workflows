@@ -36,7 +36,7 @@ current_tag() {
   done
 }
 
-# True if version $1 is strictly newer than $2
+# True if version $1 is strictly newer than $2, any version is newer than empty
 newer() {
   [ "$1" != "$2" ] && [ "$(printf '%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]
 }
@@ -54,7 +54,8 @@ footer_line=$(tail -n +2 <<< "$message" | grep -i '^release:' | tail -n 1 || tru
 read -r footer <<< "${footer_line#*:}"
 
 next=
-explicit=
+version=$current
+tag=
 if [ "${footer,,}" = none ]; then
   echo "Release: none, not incrementing version or creating a tag"
 elif [ -n "${TAG:-}" ]; then
@@ -63,33 +64,32 @@ elif [ -n "${TAG:-}" ]; then
   tag_version=${tag_version#v}
   if ! [[ "$tag_version" =~ ^(${number}\.${number}\.${number})(-[^+]*)?(\+.*)?$ ]]; then
     echo "Tag ${TAG} is not a version, it can not be compared to the latest version"
-    explicit=$current
+    tag=$TAG
   elif [ "${BASH_REMATCH[1]}${BASH_REMATCH[5]}" = "$latest" ]; then
-    # Falls through to the existing tag, so a different prefix does not create
+    # The existing tag is used below, so a different prefix does not create
     # another one
     echo "Tag ${TAG} is the current version, nothing to create"
-  elif [ -z "$latest" ] || newer "${BASH_REMATCH[1]}" "$latest"; then
-    explicit=$tag_version
+  elif newer "${BASH_REMATCH[1]}" "$latest"; then
+    version=$tag_version
+    tag=$TAG
   else
     # Also fails for a dry run, which only skips the later steps in action.yml
     echo "::error::Tag ${TAG} is older than the latest version ${latest}"
     exit 1
   fi
 elif [ -n "$footer_line" ]; then
-  if [[ "$footer" =~ ^v?${number}\.${number}$ ]]; then
-    line=${footer#v}
-    if [ -n "$latest" ] && [ "$line" = "${major}.${minor}" ]; then
-      echo "Release ${line} exists at ${latest}, incrementing patch"
-      next="${line}.$((patch + 1))"
-    elif [ -z "$latest" ] || newer "$line" "${major}.${minor}"; then
-      echo "Release ${line} is new"
-      next="${line}.0"
-    else
-      echo "::error::Release ${line} is older than the latest version ${latest}"
-      exit 1
-    fi
-  else
+  line=${footer#v}
+  if ! [[ "$line" =~ ^${number}\.${number}$ ]]; then
     echo "::error::Invalid Release footer '${footer}', expected <major>.<minor> or none"
+    exit 1
+  elif [ "$line" = "${latest%.*}" ]; then
+    echo "Release ${line} exists at ${latest}, incrementing patch"
+    next="${line}.$((patch + 1))"
+  elif newer "$line" "${latest%.*}"; then
+    echo "Release ${line} is new"
+    next="${line}.0"
+  else
+    echo "::error::Release ${line} is older than the latest version ${latest}"
     exit 1
   fi
 elif conventional "$re_major"; then
@@ -105,10 +105,7 @@ else
   echo "Nothing in the commit message selects a version, not incrementing"
 fi
 
-if [ -n "$explicit" ]; then
-  version=$explicit
-  tag=$TAG
-elif [ -n "$next" ]; then
+if [ -n "$next" ]; then
   default_branch=$(git ls-remote --symref origin HEAD | sed -nE 's|^ref: refs/heads/(.*)\tHEAD$|\1|p')
   if [ "${GITHUB_REF:-}" != "refs/heads/${default_branch}" ]; then
     # Semver does not allow leading zeros in numeric pre-release identifiers
@@ -116,9 +113,8 @@ elif [ -n "$next" ]; then
   fi
   version=$next
   tag="${PREFIX:-}${next}"
-else
+elif [ -z "$tag" ]; then
   # No release, use the tag that already exists for the current version (if any)
-  version=$current
   tag=$(current_tag)
 fi
 
